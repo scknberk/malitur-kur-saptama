@@ -470,7 +470,7 @@
               <div class="firm-cell">
                 <div class="firm-avatar">${initials}</div>
                 <div>
-                  <div class="firm-name">${escapeHtml(item.name)} ${badgeHtml}</div>
+                  <div class="firm-name"><span class="firm-name-text">${escapeHtml(item.key === "tcmb" ? "Merkez Bankası" : item.name)}</span> ${badgeHtml}</div>
                   <div class="firm-note">${escapeHtml(item.note || "")}</div>
                 </div>
               </div>
@@ -591,7 +591,7 @@
               <div class="mrate-firm">
                 <div class="firm-avatar">${initials}</div>
                 <div>
-                  <div class="mrate-firm-title">${escapeHtml(item.name)} ${badgeHtml}</div>
+                  <div class="mrate-firm-title"><span class="firm-name-text">${escapeHtml(item.key === "tcmb" ? "Merkez Bankası" : item.name)}</span> ${badgeHtml}</div>
                   <div class="mrate-firm-note">${escapeHtml(item.note || "")}</div>
                 </div>
               </div>
