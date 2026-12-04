@@ -820,9 +820,9 @@
     const e = state.settings.malitur_eur;
 
     if (state.settings.malitur_updated_at && (u != null || e != null)) {
-      els.maliturUpdatedHint.textContent = `Son Malitur kur kaydı: ${state.settings.malitur_updated_at} · Değiştirmek için yeni değer girip kaydedin.`;
+      els.maliturUpdatedHint.textContent = `Son güncelleme: ${state.settings.malitur_updated_at} · 👥 Ekip senkronizasyonu aktif (değişiklik herkese anında yansır)`;
     } else {
-      els.maliturUpdatedHint.textContent = "Kendi USD / EUR kurunuzu girin; Kapalı Çarşı, TCMB ve tüm rakiplerle anında kıyaslayın.";
+      els.maliturUpdatedHint.textContent = "Kendi USD / EUR kurunuzu girin; Kapalı Çarşı, TCMB, Garanti ve tüm rakiplerle kıyaslayın · 👥 Ekip senkronizasyonu aktif.";
     }
 
     if (u == null && e == null) {
@@ -1479,6 +1479,81 @@
     });
   }
 
+  let liveSyncTimer = null;
+  let liveSyncInFlight = false;
+
+  async function pollLiveTeamSync() {
+    if (liveSyncInFlight || document.hidden || state.isRefreshing) return;
+    liveSyncInFlight = true;
+    try {
+      const curSnapId = state.snapshot ? state.snapshot.snapshot_id : null;
+      const sync = await api.call("get_live_sync", curSnapId);
+      if (!sync || typeof sync !== "object") return;
+
+      const prevU = state.settings.malitur_usd;
+      const prevE = state.settings.malitur_eur;
+      const prevTs = state.settings.malitur_updated_at || "";
+
+      const newU = sync.malitur_usd != null ? Number(sync.malitur_usd) : null;
+      const newE = sync.malitur_eur != null ? Number(sync.malitur_eur) : null;
+      const newTs = sync.malitur_updated_at || "";
+
+      const maliturChanged =
+        (newU !== prevU || newE !== prevE || (newTs && newTs !== prevTs)) &&
+        (newU != null || newE != null);
+
+      const snapshotChanged = Boolean(
+        sync.snapshot &&
+        sync.snapshot.rates &&
+        !state.viewingHistorySnapshot &&
+        (!state.snapshot || sync.snapshot.snapshot_id !== state.snapshot.snapshot_id)
+      );
+
+      if (maliturChanged) {
+        state.settings.malitur_usd = newU;
+        state.settings.malitur_eur = newE;
+        state.settings.malitur_updated_at = newTs || state.settings.malitur_updated_at;
+
+        if (document.activeElement !== els.maliturUsdInput && newU != null) {
+          els.maliturUsdInput.value = fmtRate(newU);
+        }
+        if (document.activeElement !== els.maliturEurInput && newE != null) {
+          els.maliturEurInput.value = fmtRate(newE);
+        }
+      }
+
+      if (snapshotChanged) {
+        state.snapshot = sync.snapshot;
+        if (sync.previous) state.previous = sync.previous;
+      }
+
+      if (maliturChanged || snapshotChanged) {
+        renderAll();
+        if (maliturChanged) {
+          const parts = [];
+          if (newU != null) parts.push(`${fmtRate(newU)} $`);
+          if (newE != null) parts.push(`${fmtRate(newE)} €`);
+          toast(`🔄 Malitur kuru güncellendi: ${parts.join(" · ")}`, "info");
+        }
+      }
+    } catch (_) {
+      // Silent retry on next interval
+    } finally {
+      liveSyncInFlight = false;
+    }
+  }
+
+  function startLiveTeamSync() {
+    if (liveSyncTimer) clearInterval(liveSyncTimer);
+    liveSyncTimer = setInterval(pollLiveTeamSync, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pollLiveTeamSync();
+    });
+    window.addEventListener("focus", () => {
+      pollLiveTeamSync();
+    });
+  }
+
   async function loadInitialAndRefresh(preloaded) {
     const initial = preloaded || (await api.call("get_initial_state"));
     state.settings = { ...state.settings, ...(initial.settings || {}) };
@@ -1503,6 +1578,7 @@
 
     renderAll();
     startCountdown();
+    startLiveTeamSync();
 
     // Instant startup: only auto-fetch on open if snapshot is missing or older than 3 minutes
     let needsRefresh = true;
