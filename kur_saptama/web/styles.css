@@ -260,8 +260,14 @@ body {
 /* KPI Strip */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
+}
+
+@media (max-width: 1180px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .kpi-card {
@@ -283,6 +289,11 @@ body {
 .kpi-tcmb {
   background: linear-gradient(180deg, rgba(99, 102, 241, 0.13), var(--surface) 75%);
   border-color: rgba(99, 102, 241, 0.38);
+}
+
+.kpi-garanti {
+  background: linear-gradient(180deg, rgba(0, 168, 89, 0.13), var(--surface) 75%);
+  border-color: rgba(0, 168, 89, 0.4);
 }
 
 .kpi-pair {
@@ -666,6 +677,20 @@ body {
   border-color: transparent;
 }
 
+.rate-table tbody tr.row-garanti {
+  background: rgba(0, 168, 89, 0.08);
+}
+
+.rate-table tbody tr.row-garanti td:first-child {
+  box-shadow: inset 3px 0 0 #00a859;
+}
+
+.row-garanti .firm-avatar {
+  background: #00a859;
+  color: #fff;
+  border-color: transparent;
+}
+
 .rate-table tbody tr.row-malitur {
   background: rgba(168, 85, 247, 0.11);
 }
@@ -688,6 +713,11 @@ body {
 .calc-card.is-tcmb {
   border-color: rgba(99, 102, 241, 0.4);
   background: rgba(99, 102, 241, 0.09);
+}
+
+.calc-card.is-garanti {
+  border-color: rgba(0, 168, 89, 0.42);
+  background: rgba(0, 168, 89, 0.09);
 }
 
 @media (max-width: 900px) {
@@ -721,6 +751,16 @@ body {
 
 [data-theme="light"] .badge-tcmb {
   color: #4f46e5;
+}
+
+.badge-garanti {
+  background: rgba(0, 168, 89, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(0, 168, 89, 0.4);
+}
+
+[data-theme="light"] .badge-garanti {
+  color: #047857;
 }
 
 .badge-malitur {
@@ -1754,6 +1794,11 @@ body.is-mobile-web .desktop-only {
   .mrate-card.is-tcmb {
     background: rgba(99, 102, 241, 0.1);
     border-color: rgba(99, 102, 241, 0.36);
+  }
+
+  .mrate-card.is-garanti {
+    background: rgba(0, 168, 89, 0.1);
+    border-color: rgba(0, 168, 89, 0.38);
   }
 
   .mrate-card.is-malitur {
