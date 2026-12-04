@@ -24,6 +24,11 @@ COMMON_HEADERS = {
     "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
 }
 
+# For curl_cffi sessions, let curl_cffi provide its own matching User-Agent & Sec-Ch-Ua
+CFFI_HEADERS = {
+    "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+}
+
 
 def parse_tr_number(raw: str) -> float | None:
     """Parse Turkish/English formatted numbers like '55.879,50', '55,8795', '1.939', '51.14'."""
@@ -520,15 +525,23 @@ SSC_KNOWN_EUR_TOURS = [
 ]
 
 
-def _ssc_get_rate_from_tour(session: cffi_requests.Session, tour_path: str) -> tuple[float | None, str | None]:
+def _ssc_get_rate_from_tour(
+    session: cffi_requests.Session,
+    tour_path: str,
+    diag: list[str] | None = None,
+) -> tuple[float | None, str | None]:
     url = "https://www.ssc.com.tr" + tour_path
     r = None
     for _ in range(2):
         try:
-            r = session.get(url, headers=COMMON_HEADERS, timeout=15)
+            r = session.get(url, headers=CFFI_HEADERS, timeout=15)
             if r.status_code == 200 and len(r.text) > 1000:
                 break
-        except Exception:
+            if diag is not None:
+                diag.append(f"GET {r.status_code}")
+        except Exception as exc:
+            if diag is not None:
+                diag.append(f"GET err:{type(exc).__name__}")
             time.sleep(0.3)
     if not r or r.status_code != 200:
         return None, None
@@ -547,8 +560,9 @@ def _ssc_get_rate_from_tour(session: cffi_requests.Session, tour_path: str) -> t
         return None, None
 
     ajax_headers = {
-        **COMMON_HEADERS,
+        **CFFI_HEADERS,
         "X-Requested-With": "XMLHttpRequest",
+        "Origin": "https://www.ssc.com.tr",
         "Referer": url,
     }
     for dt in dates[:6]:
@@ -622,7 +636,7 @@ def _ssc_find_tours_by_symbol(
     skip = exclude or set()
     for cat in categories:
         try:
-            r = session.get(f"https://www.ssc.com.tr/{cat}", headers=COMMON_HEADERS, timeout=14)
+            r = session.get(f"https://www.ssc.com.tr/{cat}", headers=CFFI_HEADERS, timeout=14)
             if r.status_code != 200:
                 continue
             cards = re.findall(
@@ -643,23 +657,27 @@ def _ssc_fetch_currency(
     categories: list[str],
     symbol: str,
     want_cur: str,
+    diag: list[str] | None = None,
 ) -> float | None:
-    s = _new_session()
-    tried: set[str] = set()
+    for profile in ("chrome", "safari"):
+        s = cffi_requests.Session(impersonate=profile)
+        tried: set[str] = set()
 
-    # 1. Fast path: check known active tours first
-    for path in known_tours:
-        tried.add(path)
-        rate, cur = _ssc_get_rate_from_tour(s, path)
-        if rate and (cur == want_cur or cur == ""):
-            return rate
+        for path in known_tours:
+            tried.add(path)
+            rate, cur = _ssc_get_rate_from_tour(s, path, diag=diag)
+            if rate and (cur == want_cur or cur == ""):
+                return rate
 
-    # 2. Dynamic fallback: scan all categories without stopping early on sold-out categories
-    discovered = _ssc_find_tours_by_symbol(s, categories, symbol, exclude=tried)
-    for path in discovered[:10]:
-        rate, cur = _ssc_get_rate_from_tour(s, path)
-        if rate and (cur == want_cur or cur == ""):
-            return rate
+        discovered = _ssc_find_tours_by_symbol(s, categories, symbol, exclude=tried)
+        for path in discovered[:8]:
+            rate, cur = _ssc_get_rate_from_tour(s, path, diag=diag)
+            if rate and (cur == want_cur or cur == ""):
+                return rate
+
+        # If Cloudflare 403 blocked every request, try next profile once
+        if diag and not any("403" in d for d in diag):
+            break
 
     return None
 
@@ -668,6 +686,7 @@ def fetch_ssc() -> dict[str, Any]:
     started = time.perf_counter()
     url = "https://www.ssc.com.tr/"
     res = _result_template("ssc", "SSC Tur", "agency", url)
+    diag: list[str] = []
 
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -677,6 +696,7 @@ def fetch_ssc() -> dict[str, Any]:
                 ["tayland-turlari", "uzakdogu-turlari", "afrika-turlari", "misir-turlari", "amerika-turlari"],
                 "$",
                 "USD",
+                diag,
             )
             f_eur = pool.submit(
                 _ssc_fetch_currency,
@@ -684,6 +704,7 @@ def fetch_ssc() -> dict[str, Any]:
                 ["misir-turlari", "avrupa-turlari", "vizesiz-turlar", "dubai-turlari"],
                 "€",
                 "EUR",
+                diag,
             )
             res["usd"] = f_usd.result()
             res["eur"] = f_eur.result()
@@ -691,7 +712,8 @@ def fetch_ssc() -> dict[str, Any]:
         if res["usd"] and res["eur"]:
             res["note"] = "SSC rezervasyon motoru doğrudan kur JSON"
         else:
-            res["note"] = "Aktif kontenjanlı tur kur verisi eksik"
+            detail = f" ({', '.join(dict.fromkeys(diag))[:60]})" if diag else ""
+            res["note"] = f"SSC erişimi kısıtlı{detail}"
     except Exception as exc:
         res["note"] = f"Hata: {exc}"
 
