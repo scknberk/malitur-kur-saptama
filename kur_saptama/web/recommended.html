@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Önerilen Kur — Ortalama</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { padding: 14px; }
+    .mini-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .mini-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mini-head h1 {
+      font-size: 1.02rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .mini-rates {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mini-rate-box {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.14), var(--surface) 80%);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mini-rate-box .lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .mini-rate-box .val {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .mini-rate-box .sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .mini-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+    }
+    .mini-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .mini-list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mini-list-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .mini-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .mini-actions .btn { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="mini-shell">
+    <div class="mini-head">
+      <h1>✨ Önerilen Kur</h1>
+      <span class="badge badge-ok" id="miniCount">—</span>
+    </div>
+
+    <div class="mini-rates">
+      <div class="mini-rate-box">
+        <span class="lbl">Önerilen USD ($)</span>
+        <div class="val mono" id="miniUsd">—</div>
+        <div class="sub mono" id="miniUsdSub">K.Çarşı fark: —</div>
+      </div>
+      <div class="mini-rate-box">
+        <span class="lbl">Önerilen EUR (€)</span>
+        <div class="val mono" id="miniEur">—</div>
+        <div class="sub mono" id="miniEurSub">K.Çarşı fark: —</div>
+      </div>
+    </div>
+
+    <div class="mini-controls">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="miniIncludeMarket" checked />
+        <span>Kapalı Çarşı &amp; TCMB ortalamaya dahil</span>
+      </label>
+      <span class="muted mono" id="miniUpdated">—</span>
+    </div>
+
+    <div class="mini-list" id="miniSources">
+      <div class="muted">Yükleniyor...</div>
+    </div>
+
+    <div class="mini-actions">
+      <button type="button" class="btn btn-primary" id="btnMiniRefresh">↻ Yenile</button>
+      <button type="button" class="btn btn-secondary" id="btnMiniCopy">📋 Kopyala</button>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (function () {
+      const api = {
+        async call(method, ...args) {
+          if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[method] === "function") {
+            return await window.pywebview.api[method](...args);
+          }
+          const resp = await fetch(`/api/${method}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ args }),
+          });
+          return await resp.json();
+        },
+      };
+
+      let lastData = null;
+
+      function fmt(val, dec = 4) {
+        if (val == null) return "—";
+        return Number(val).toFixed(dec).replace(".", ",");
+      }
+
+      function toast(msg) {
+        const el = document.createElement("div");
+        el.className = "toast success";
+        el.textContent = msg;
+        document.getElementById("toastContainer").appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      async function loadState() {
+        try {
+          const data = await api.call("get_recommended_state");
+          lastData = data;
+          const settings = data.settings || {};
+          document.documentElement.setAttribute("data-theme", settings.theme || "dark");
+          const dec = settings.decimal_places || 4;
+          const rec = data.recommended || {};
+          const market = data.market;
+
+          document.getElementById("miniIncludeMarket").checked = Boolean(rec.include_market);
+          document.getElementById("miniUpdated").textContent = data.fetched_at ? data.fetched_at.split(" ")[1] : "—";
+          document.getElementById("miniCount").textContent = `${rec.usd_count || 0} kaynak ort.`;
+
+          document.getElementById("miniUsd").textContent = fmt(rec.usd, dec);
+          document.getElementById("miniEur").textContent = fmt(rec.eur, dec);
+
+          if (market && market.usd && rec.usd) {
+            const d = rec.usd - market.usd;
+            document.getElementById("miniUsdSub").textContent = `K.Çarşı: ${d >= 0 ? "+" : ""}${fmt(d, dec)}`;
+          } else {
+            document.getElementById("miniUsdSub").textContent = "—";
+          }
+          if (market && market.eur && rec.eur) {
+            const d = rec.eur - market.eur;
+            document.getElementById("miniEurSub").textContent = `K.Çarşı: ${d >= 0 ? "+" : ""}${fmt(d, dec)}`;
+          } else {
+            document.getElementById("miniEurSub").textContent = "—";
+          }
+
+          const list = document.getElementById("miniSources");
+          const sources = rec.sources || [];
+          if (!sources.length) {
+            list.innerHTML = '<div class="muted">Aktif kur bulunamadı.</div>';
+          } else {
+            list.innerHTML = sources.map((s) => `
+              <div class="mini-list-row">
+                <strong>${s.name}</strong>
+                <span class="mono">${fmt(s.usd, dec)} $ · ${fmt(s.eur, dec)} €</span>
+              </div>
+            `).join("");
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document.getElementById("miniIncludeMarket").addEventListener("change", async (e) => {
+        await api.call("save_settings", { include_market_in_avg: e.target.checked });
+        await loadState();
+      });
+
+      document.getElementById("btnMiniRefresh").addEventListener("click", async () => {
+        const btn = document.getElementById("btnMiniRefresh");
+        btn.disabled = true;
+        btn.textContent = "Yenileniyor...";
+        try {
+          await api.call("refresh_all");
+          await loadState();
+          toast("Kurlar güncellendi.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "↻ Yenile";
+        }
+      });
+
+      document.getElementById("btnMiniCopy").addEventListener("click", async () => {
+        if (!lastData || !lastData.recommended) return;
+        const dec = (lastData.settings && lastData.settings.decimal_places) || 4;
+        const rec = lastData.recommended;
+        const text = `✨ Önerilen Kur (Ortalama - ${lastData.fetched_at || ""})\nUSD: ${fmt(rec.usd, dec)} ₺\nEUR: ${fmt(rec.eur, dec)} ₺`;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        toast("Önerilen kur kopyalandı!");
+      });
+
+      function boot() {
+        loadState();
+        setInterval(loadState, 3000);
+      }
+
+      if (window.pywebview) {
+        boot();
+      } else {
+        window.addEventListener("pywebviewready", boot, { once: true });
+        setTimeout(() => { if (!window.pywebview) boot(); }, 350);
+      }
+    })();
+  </script>
+</body>
+</html>
