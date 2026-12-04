@@ -303,6 +303,101 @@ def fetch_tcmb(rate_type: str = "forex") -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# 1c. Garanti BBVA (kur.doviz.com/garanti-bbva + canlidoviz.com fallback)
+# ---------------------------------------------------------------------------
+def _fetch_garanti_doviz(res: dict[str, Any]) -> bool:
+    url = "https://kur.doviz.com/garanti-bbva"
+    s = _new_session()
+    r = s.get(url, headers=CFFI_HEADERS, timeout=8)
+    if r.status_code != 200:
+        return False
+    soup = BeautifulSoup(r.text, "html.parser")
+    updated = ""
+    for tr in soup.select("table tr"):
+        cells = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+        if len(cells) < 3:
+            continue
+        first_col = cells[0].upper()
+        upper = " ".join(cells).upper()
+        if first_col.startswith("USD") and "DOLAR" in upper and "EURO" not in upper:
+            buy = parse_tr_number(cells[1])
+            sell = parse_tr_number(cells[2])
+            if _is_plausible_rate(sell):
+                res["usd_buy"] = buy
+                res["usd"] = sell
+                if len(cells) >= 4 and re.search(r"\d{2}:\d{2}", cells[3]):
+                    updated = cells[3].strip()
+        elif first_col.startswith("EUR") and "EURO" in upper and "DOLAR" not in upper:
+            buy = parse_tr_number(cells[1])
+            sell = parse_tr_number(cells[2])
+            if _is_plausible_rate(sell):
+                res["eur_buy"] = buy
+                res["eur"] = sell
+                if not updated and len(cells) >= 4 and re.search(r"\d{2}:\d{2}", cells[3]):
+                    updated = cells[3].strip()
+    if res["usd"] and res["eur"]:
+        res["source_url"] = url
+        res["note"] = f"Garanti BBVA canlı alış/satış ({updated})" if updated else "Garanti BBVA canlı alış/satış"
+        return True
+    return False
+
+
+def _fetch_garanti_canlidoviz(res: dict[str, Any]) -> bool:
+    url = "https://canlidoviz.com/doviz-kurlari/garanti-bankasi"
+    s = _new_session()
+    r = s.get(url, headers=CFFI_HEADERS, timeout=8)
+    if r.status_code != 200:
+        return False
+    soup = BeautifulSoup(r.text, "html.parser")
+    updated = ""
+    for tr in soup.select("table tr"):
+        cells = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+        if len(cells) < 3:
+            continue
+        first_col = cells[0].upper()
+        if first_col.startswith("USD") and "EURO" not in first_col:
+            buy = parse_tr_number(cells[1])
+            sell = parse_tr_number(cells[2])
+            if _is_plausible_rate(sell):
+                res["usd_buy"] = buy
+                res["usd"] = sell
+                for c in reversed(cells):
+                    if re.search(r"\d{2}:\d{2}", c):
+                        updated = c.strip()[:8]
+                        break
+        elif first_col.startswith("EUR") and "DOLAR" not in first_col:
+            buy = parse_tr_number(cells[1])
+            sell = parse_tr_number(cells[2])
+            if _is_plausible_rate(sell):
+                res["eur_buy"] = buy
+                res["eur"] = sell
+    if res["usd"] and res["eur"]:
+        res["source_url"] = "https://www.garantibbva.com.tr/doviz-kurlari"
+        res["note"] = f"Garanti BBVA canlı alış/satış ({updated})" if updated else "Garanti BBVA canlı alış/satış"
+        return True
+    return False
+
+
+def fetch_garanti() -> dict[str, Any]:
+    started = time.perf_counter()
+    res = _result_template(
+        "garanti",
+        "Garanti BBVA",
+        "bank",
+        "https://www.garantibbva.com.tr/doviz-kurlari",
+    )
+    last_err = ""
+    for fn in (_fetch_garanti_canlidoviz, _fetch_garanti_doviz):
+        try:
+            if fn(res):
+                return _finalize_status(res, started)
+        except Exception as exc:
+            last_err = str(exc)
+    res["note"] = f"Garanti BBVA verisi alınamadı: {last_err}" if last_err else "Garanti BBVA verisi alınamadı"
+    return _finalize_status(res, started)
+
+
+# ---------------------------------------------------------------------------
 # 2. Tatilsepeti (direct JS variables on yurtdisi-turlar)
 # ---------------------------------------------------------------------------
 def fetch_tatilsepeti() -> dict[str, Any]:
@@ -757,6 +852,7 @@ def _fetch_ssc_synced_fallback() -> dict[str, Any] | None:
 PROVIDERS: list[tuple[str, Callable[..., dict[str, Any]]]] = [
     ("kapalicarsi", fetch_kapalicarsi),
     ("tcmb", fetch_tcmb),
+    ("garanti", fetch_garanti),
     ("ssc", fetch_ssc),
     ("jolly", fetch_jolly),
     ("touristica", fetch_touristica),
