@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+import os
 import platform
 import sys
+import threading
+import urllib.request
 import webbrowser
 from datetime import datetime
 from pathlib import Path
@@ -246,11 +250,118 @@ class DesktopApi:
         latest = self.storage.get_latest_snapshot()
         rates = latest["rates"] if latest else []
         recommended = compute_recommended(rates, bool(settings.get("include_market_in_avg", True)))
+        self._push_sync_to_cloud(malitur={"usd": updates["malitur_usd"], "eur": updates["malitur_eur"]})
         return {
             "ok": True,
             "settings": settings,
             "malitur": compute_malitur_analysis(rates, settings, recommended),
         }
+
+    def sync_external_rates(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Receive synced live rates (e.g. SSC from TR desktop) and Malitur rate on the cloud server."""
+        if not isinstance(payload, dict):
+            return {"ok": False}
+
+        # Sync Malitur rate if provided
+        mal = payload.get("malitur")
+        if isinstance(mal, dict) and (mal.get("usd") is not None or mal.get("eur") is not None):
+            self.storage.save_settings({
+                "malitur_usd": round(float(mal["usd"]), 4) if mal.get("usd") is not None else None,
+                "malitur_eur": round(float(mal["eur"]), 4) if mal.get("eur") is not None else None,
+                "malitur_updated_at": now_tr_str("%Y-%m-%d %H:%M"),
+            })
+
+        # Sync specific provider rates (like SSC) into latest snapshot
+        synced_providers = payload.get("providers") or {}
+        if synced_providers:
+            latest = self.storage.get_latest_snapshot()
+            rates = [dict(r) for r in latest["rates"]] if latest else []
+            by_key = {r["key"]: r for r in rates}
+            changed = False
+            ts_short = now_tr_str("%H:%M")
+            for key, vals in synced_providers.items():
+                if not isinstance(vals, dict):
+                    continue
+                u = vals.get("usd")
+                e = vals.get("eur")
+                if u is None and e is None:
+                    continue
+                if key in by_key:
+                    item = by_key[key]
+                    item["usd"] = round(float(u), 4) if u is not None else item.get("usd")
+                    item["eur"] = round(float(e), 4) if e is not None else item.get("eur")
+                    item["status"] = "manual"
+                    item["note"] = f"Senkronize canlı kur ({ts_short})"
+                    changed = True
+                else:
+                    rates.append({
+                        "key": key,
+                        "name": vals.get("name", key.upper()),
+                        "category": "agency",
+                        "usd": round(float(u), 4) if u is not None else None,
+                        "eur": round(float(e), 4) if e is not None else None,
+                        "usd_buy": None,
+                        "eur_buy": None,
+                        "status": "manual",
+                        "source_url": vals.get("source_url", ""),
+                        "note": f"Senkronize canlı kur ({ts_short})",
+                        "elapsed_ms": 0,
+                    })
+                    changed = True
+            if changed:
+                self.storage.save_snapshot(rates)
+        return {"ok": True}
+
+    def _push_sync_to_cloud(
+        self,
+        rates: list[dict[str, Any]] | None = None,
+        malitur: dict[str, Any] | None = None,
+    ) -> None:
+        """From desktop (non-cloud), silently push live SSC & Malitur rates to Render cloud."""
+        if os.environ.get("KUR_SAPTAMA_WEB") == "1":
+            return
+        settings = self.storage.get_settings()
+        cloud_url = str(settings.get("cloud_sync_url") or "").strip().rstrip("/")
+        if not cloud_url.startswith("https://"):
+            return
+
+        payload: dict[str, Any] = {}
+        if rates:
+            ssc = next((r for r in rates if r.get("key") == "ssc" and r.get("status") == "ok"), None)
+            if ssc and ssc.get("usd") and ssc.get("eur"):
+                payload["providers"] = {
+                    "ssc": {
+                        "name": ssc["name"],
+                        "usd": ssc["usd"],
+                        "eur": ssc["eur"],
+                        "source_url": ssc.get("source_url", "https://www.ssc.com.tr/"),
+                    }
+                }
+        if malitur:
+            payload["malitur"] = malitur
+        elif settings.get("malitur_usd") is not None or settings.get("malitur_eur") is not None:
+            payload["malitur"] = {
+                "usd": settings.get("malitur_usd"),
+                "eur": settings.get("malitur_eur"),
+            }
+
+        if not payload:
+            return
+
+        def _send() -> None:
+            try:
+                body = json.dumps({"args": [payload]}).encode("utf-8")
+                headers = {"Content-Type": "application/json"}
+                pin = str(settings.get("remote_pin") or "").strip()
+                if pin:
+                    headers["X-Access-Pin"] = pin
+                req = urllib.request.Request(f"{cloud_url}/api/sync_external_rates", data=body, headers=headers)
+                with urllib.request.urlopen(req, timeout=8):
+                    pass
+            except Exception:
+                pass
+
+        threading.Thread(target=_send, daemon=True).start()
 
     def refresh_all(self) -> dict[str, Any]:
         settings = self.storage.get_settings()
@@ -288,6 +399,7 @@ class DesktopApi:
             "rates": merged_results,
         }
         self._current_snapshot = snapshot
+        self._push_sync_to_cloud(rates=merged_results)
         recommended = compute_recommended(
             merged_results, bool(settings.get("include_market_in_avg", True))
         )
@@ -325,6 +437,7 @@ class DesktopApi:
             "rates": rates,
         }
         self._current_snapshot = snapshot
+        self._push_sync_to_cloud(rates=rates)
         recommended = compute_recommended(
             rates, bool(settings.get("include_market_in_avg", True))
         )
@@ -364,7 +477,7 @@ class DesktopApi:
                 if eur is not None:
                     item["eur"] = round(float(eur), 4)
                 item["status"] = "manual"
-                item["note"] = "Manuel güncellendi (" + datetime.now().strftime("%H:%M") + ")"
+                item["note"] = "Manuel güncellendi (" + now_tr_str("%H:%M") + ")"
             new_rates.append(item)
 
         meta = self.storage.save_snapshot(new_rates)
@@ -374,6 +487,7 @@ class DesktopApi:
             "rates": new_rates,
         }
         self._current_snapshot = snapshot
+        self._push_sync_to_cloud(rates=new_rates)
         recommended = compute_recommended(
             new_rates, bool(settings.get("include_market_in_avg", True))
         )
