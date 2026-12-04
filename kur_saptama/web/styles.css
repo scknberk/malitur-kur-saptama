@@ -268,13 +268,13 @@ body {
 /* KPI Strip */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1180px) {
   .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -302,11 +302,6 @@ body {
 .kpi-garanti {
   background: linear-gradient(180deg, rgba(0, 168, 89, 0.13), var(--surface) 75%);
   border-color: rgba(0, 168, 89, 0.4);
-}
-
-.kpi-yapikredi {
-  background: linear-gradient(180deg, rgba(0, 102, 204, 0.14), var(--surface) 75%);
-  border-color: rgba(56, 189, 248, 0.4);
 }
 
 .kpi-pair {
@@ -704,20 +699,6 @@ body {
   border-color: transparent;
 }
 
-.rate-table tbody tr.row-yapikredi {
-  background: rgba(0, 102, 204, 0.08);
-}
-
-.rate-table tbody tr.row-yapikredi td:first-child {
-  box-shadow: inset 3px 0 0 #0284c7;
-}
-
-.row-yapikredi .firm-avatar {
-  background: #0284c7;
-  color: #fff;
-  border-color: transparent;
-}
-
 .rate-table tbody tr.row-malitur {
   background: rgba(168, 85, 247, 0.11);
 }
@@ -745,11 +726,6 @@ body {
 .calc-card.is-garanti {
   border-color: rgba(0, 168, 89, 0.42);
   background: rgba(0, 168, 89, 0.09);
-}
-
-.calc-card.is-yapikredi {
-  border-color: rgba(56, 189, 248, 0.42);
-  background: rgba(0, 102, 204, 0.09);
 }
 
 @media (max-width: 900px) {
@@ -795,14 +771,135 @@ body {
   color: #047857;
 }
 
-.badge-yapikredi {
-  background: rgba(56, 189, 248, 0.16);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.42);
+/* Ortalama Tab — Kapalı Çarşı Fark & Min/Max İstatistikleri */
+.ortalama-stats-section {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-[data-theme="light"] .badge-yapikredi {
-  color: #0369a1;
+.ortalama-stats-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ortalama-stats-head h3 {
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.ortalama-stats-head .muted {
+  font-size: 0.76rem;
+}
+
+.ortalama-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 768px) {
+  .ortalama-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+.ostat-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ostat-card.is-kc {
+  background: var(--gold-bg);
+  border-color: var(--gold-border);
+}
+
+.ostat-card.is-tcmb {
+  background: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.36);
+}
+
+.ostat-card.is-garanti {
+  background: rgba(0, 168, 89, 0.1);
+  border-color: rgba(0, 168, 89, 0.38);
+}
+
+.ostat-card.is-malitur {
+  background: rgba(168, 85, 247, 0.12);
+  border-color: rgba(168, 85, 247, 0.42);
+}
+
+.ostat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ostat-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.ostat-title .firm-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ostat-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ostat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ostat-box-lbl {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ostat-box-val {
+  font-size: 1.02rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ostat-box-diff {
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .badge-malitur {
@@ -1844,11 +1941,6 @@ body.is-mobile-web .desktop-only {
   .mrate-card.is-garanti {
     background: rgba(0, 168, 89, 0.1);
     border-color: rgba(0, 168, 89, 0.38);
-  }
-
-  .mrate-card.is-yapikredi {
-    background: rgba(0, 102, 204, 0.11);
-    border-color: rgba(56, 189, 248, 0.4);
   }
 
   .mrate-card.is-malitur {
