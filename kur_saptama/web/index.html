@@ -24,7 +24,7 @@
         </div>
         <div>
           <h1 class="brand-title">Kur Saptama</h1>
-          <p class="brand-sub">Malitur · Turizm Firmaları · Kapalı Çarşı · TCMB · Garanti · Yapı Kredi FX</p>
+          <p class="brand-sub">Malitur · Turizm Firmaları · Kapalı Çarşı · TCMB · Garanti BBVA</p>
         </div>
       </div>
 
@@ -117,25 +117,6 @@
             <span class="pair-lbl">EUR (€)</span>
             <strong class="mono" id="kpiGarantiEur">—</strong>
             <small class="mono" id="kpiGarantiEurSub">Alış: —</small>
-          </div>
-        </div>
-      </article>
-
-      <article class="kpi-card kpi-yapikredi">
-        <div class="kpi-header">
-          <span class="kpi-label">Yapı Kredi FX</span>
-          <span class="badge badge-yapikredi">BANKA</span>
-        </div>
-        <div class="kpi-pair">
-          <div>
-            <span class="pair-lbl">USD ($)</span>
-            <strong class="mono" id="kpiYkUsd">—</strong>
-            <small class="mono" id="kpiYkUsdSub">Alış: —</small>
-          </div>
-          <div>
-            <span class="pair-lbl">EUR (€)</span>
-            <strong class="mono" id="kpiYkEur">—</strong>
-            <small class="mono" id="kpiYkEurSub">Alış: —</small>
           </div>
         </div>
       </article>
@@ -242,16 +223,14 @@
             <tr>
               <th class="sortable" data-sort="default">Firma</th>
               <th class="num sortable" data-sort="usd">USD ($)</th>
-              <th class="num sortable" data-sort="usd_diff">USD Fark (K.Çarşı)</th>
               <th class="num sortable" data-sort="eur">EUR (€)</th>
-              <th class="num sortable" data-sort="eur_diff">EUR Fark (K.Çarşı)</th>
               <th>Durum</th>
               <th class="actions-col">İşlemler</th>
             </tr>
           </thead>
           <tbody id="ratesTableBody">
             <tr>
-              <td colspan="7" class="empty-cell">Kurlar yükleniyor...</td>
+              <td colspan="5" class="empty-cell">Kurlar yükleniyor...</td>
             </tr>
           </tbody>
         </table>
@@ -301,7 +280,7 @@
             <div class="rec-toggles">
               <label class="rec-check">
                 <input type="checkbox" id="chkIncludeMarketAvg" checked />
-                <span>Kapalı Çarşı, TCMB &amp; Bankalar ortalamaya dahil</span>
+                <span>Kapalı Çarşı, TCMB &amp; Garanti ortalamaya dahil</span>
               </label>
               <span class="muted mono" id="recAgencyOnlyHint">Sadece acenteler: —</span>
             </div>
@@ -325,6 +304,14 @@
             <button type="button" class="btn btn-primary btn-sm desktop-only" id="btnRecPopout">📌 Ayrı Pencere Aç</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btnRecCopy">📋 Önerilen Kuru Kopyala</button>
           </div>
+        </div>
+
+        <div class="ortalama-stats-section">
+          <div class="ortalama-stats-head">
+            <h3>📊 Kapalı Çarşı Fark &amp; Min/Max İstatistikleri</h3>
+            <span class="muted">Tüm firmaların Kapalı Çarşı satış kuruna göre TL / % farkı ve en düşük–en yüksek konumu</span>
+          </div>
+          <div class="ortalama-stats-grid" id="ortalamaStatsGrid"></div>
         </div>
       </div>
 
