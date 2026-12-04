@@ -17,7 +17,7 @@ from kur_saptama.remote import RemoteAccessManager
 from kur_saptama.scrapers import PROVIDERS, fetch_all_rates, fetch_provider
 from kur_saptama.storage import RateStorage, get_app_data_dir, now_tr_str
 
-MARKET_KEYS = {"kapalicarsi", "tcmb"}
+MARKET_KEYS = {"kapalicarsi", "tcmb", "garanti"}
 
 
 def _get_web_dir() -> Path:
@@ -79,8 +79,10 @@ def _analyze_currency(
 
     kc = next((r for r in rates if r.get("key") == "kapalicarsi"), None)
     tcmb = next((r for r in rates if r.get("key") == "tcmb"), None)
+    garanti = next((r for r in rates if r.get("key") == "garanti"), None)
     kc_val = kc.get(curr_key) if kc else None
     tcmb_val = tcmb.get(curr_key) if tcmb else None
+    garanti_val = garanti.get(curr_key) if garanti else None
     rec_val = recommended.get(curr_key)
     ag_avg = recommended.get(f"agencies_{curr_key}")
 
@@ -149,6 +151,7 @@ def _analyze_currency(
         "total_ranked": total_ranked,
         "vs_kapalicarsi": _diff_obj(our_val, kc_val),
         "vs_tcmb": _diff_obj(our_val, tcmb_val),
+        "vs_garanti": _diff_obj(our_val, garanti_val),
         "vs_recommended": _diff_obj(our_val, rec_val),
         "vs_agencies_avg": _diff_obj(our_val, ag_avg),
         "cheaper_than": cheaper_than,
