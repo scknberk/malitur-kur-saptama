@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: malitur-kur-saptama
+    runtime: docker
+    region: frankfurt
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: KUR_SAPTAMA_WEB
+        value: "1"
+      - key: TZ
+        value: Europe/Istanbul
+      - key: REMOTE_PIN
+        value: ""
