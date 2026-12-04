@@ -1438,6 +1438,10 @@ body.is-mobile-web .desktop-only {
 }
 
 @media (max-width: 768px) {
+  html {
+    background: var(--surface);
+  }
+
   body {
     padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     -webkit-tap-highlight-color: transparent;
@@ -1457,20 +1461,42 @@ body.is-mobile-web .desktop-only {
   }
 
   .app-shell {
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 16px;
+    padding: 0 10px 16px;
     gap: 10px;
   }
 
-  /* Crisp Single-Row Sticky Mobile Header (~52px fixed height, zero jumping) */
+  /* Native iOS Edge-to-Edge Sticky Header — stays cleanly below Dynamic Island / Notch even while scrolling */
   .topbar {
     position: sticky;
     top: 0;
     z-index: 40;
-    padding: 8px 10px;
+    margin: 0 -10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px)) 11px max(12px, env(safe-area-inset-left, 0px));
     gap: 8px;
     flex-wrap: nowrap;
-    border-radius: 10px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    border-bottom: 1px solid var(--border);
     background: var(--surface);
+  }
+
+  html.is-ios .topbar {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+    padding-bottom: 12px;
+  }
+
+  @media (display-mode: standalone) {
+    .topbar {
+      padding-top: calc(max(env(safe-area-inset-top, 0px), 56px) + 14px);
+      padding-bottom: 12px;
+    }
+  }
+
+  html.is-ios.is-standalone .topbar {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 56px) + 14px);
+    padding-bottom: 12px;
   }
 
   .brand {
