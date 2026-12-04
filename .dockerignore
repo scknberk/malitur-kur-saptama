@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.db
+*.log
+.venv/
+dist/
+build/
+*.spec
+.git/
+build_windows.bat
+build_macos.sh
+install_windows_desktop.ps1
+install_macos_desktop.sh
