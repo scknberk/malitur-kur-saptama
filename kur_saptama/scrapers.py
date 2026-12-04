@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import ssl
 import time
@@ -712,12 +713,45 @@ def fetch_ssc() -> dict[str, Any]:
         if res["usd"] and res["eur"]:
             res["note"] = "SSC rezervasyon motoru doğrudan kur JSON"
         else:
-            detail = f" ({', '.join(dict.fromkeys(diag))[:60]})" if diag else ""
-            res["note"] = f"SSC erişimi kısıtlı{detail}"
+            # On cloud servers geo-restricted by SSC's Cloudflare (HTTP 403),
+            # fall back to the latest auto-synced Turkish-origin SSC rate.
+            synced = _fetch_ssc_synced_fallback()
+            if synced:
+                res["usd"] = synced["usd"]
+                res["eur"] = synced["eur"]
+                ts = synced.get("updated_at") or ""
+                res["note"] = f"Otomatik senkronize SSC kuru ({ts})" if ts else "Otomatik senkronize SSC kuru"
+            else:
+                detail = f" ({', '.join(dict.fromkeys(diag))[:60]})" if diag else ""
+                res["note"] = f"SSC erişimi kısıtlı{detail}"
     except Exception as exc:
         res["note"] = f"Hata: {exc}"
 
     return _finalize_status(res, started)
+
+
+def _fetch_ssc_synced_fallback() -> dict[str, Any] | None:
+    """Read latest auto-synced SSC rate published by the Turkish desktop sync job."""
+    sync_url = os.environ.get(
+        "SSC_SYNC_STATE_URL",
+        "https://raw.githubusercontent.com/scknberk/malitur-kur-saptama/main/synced_state.json",
+    )
+    try:
+        ctx = ssl.create_default_context()
+        req = urllib.request.Request(
+            f"{sync_url}?t={int(time.time())}",
+            headers={"User-Agent": "kur-saptama-cloud", "Cache-Control": "no-cache"},
+        )
+        with urllib.request.urlopen(req, timeout=6, context=ctx) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        ssc = data.get("ssc") or {}
+        u = float(ssc["usd"]) if ssc.get("usd") is not None else None
+        e = float(ssc["eur"]) if ssc.get("eur") is not None else None
+        if _is_plausible_rate(u) and _is_plausible_rate(e):
+            return {"usd": u, "eur": e, "updated_at": ssc.get("updated_at", "")}
+    except Exception:
+        pass
+    return None
 
 
 PROVIDERS: list[tuple[str, Callable[..., dict[str, Any]]]] = [
