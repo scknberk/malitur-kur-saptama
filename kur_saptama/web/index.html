@@ -24,7 +24,7 @@
         </div>
         <div>
           <h1 class="brand-title">Kur Saptama</h1>
-          <p class="brand-sub">Malitur · Turizm Firmaları · Kapalı Çarşı · TCMB · Garanti BBVA</p>
+          <p class="brand-sub">Malitur · Turizm Firmaları · Kapalı Çarşı · TCMB · Garanti · Yapı Kredi FX</p>
         </div>
       </div>
 
@@ -121,6 +121,25 @@
         </div>
       </article>
 
+      <article class="kpi-card kpi-yapikredi">
+        <div class="kpi-header">
+          <span class="kpi-label">Yapı Kredi FX</span>
+          <span class="badge badge-yapikredi">BANKA</span>
+        </div>
+        <div class="kpi-pair">
+          <div>
+            <span class="pair-lbl">USD ($)</span>
+            <strong class="mono" id="kpiYkUsd">—</strong>
+            <small class="mono" id="kpiYkUsdSub">Alış: —</small>
+          </div>
+          <div>
+            <span class="pair-lbl">EUR (€)</span>
+            <strong class="mono" id="kpiYkEur">—</strong>
+            <small class="mono" id="kpiYkEurSub">Alış: —</small>
+          </div>
+        </div>
+      </article>
+
       <article class="kpi-card desktop-only">
         <div class="kpi-header">
           <span class="kpi-label">Acente USD Aralığı</span>
@@ -158,44 +177,6 @@
           </div>
         </div>
       </article>
-    </section>
-
-    <!-- Recommended Rate (Average of All Prices) Panel -->
-    <section class="rec-banner mobile-section" data-mview="kurlar" aria-label="Önerilen Kur">
-      <div class="rec-info">
-        <div class="rec-title-row">
-          <span class="badge badge-ok">ORTALAMA</span>
-          <h2>✨ Önerilen Kur</h2>
-          <span class="muted" id="recSourceCount">—</span>
-        </div>
-        <p class="rec-desc">Aktif piyasa ve rakip fiyatlarının aritmetik ortalaması alınarak otomatik hesaplanır.</p>
-        <div class="rec-toggles">
-          <label class="rec-check">
-            <input type="checkbox" id="chkIncludeMarketAvg" checked />
-            <span>Kapalı Çarşı, TCMB &amp; Garanti ortalamaya dahil</span>
-          </label>
-          <span class="muted mono" id="recAgencyOnlyHint">Sadece acenteler: —</span>
-        </div>
-      </div>
-
-      <div class="rec-values">
-        <div class="rec-metric">
-          <span class="rec-metric-label">Önerilen USD ($)</span>
-          <strong class="mono rec-metric-val" id="recUsdVal">—</strong>
-          <small class="mono" id="recUsdDiff">K.Çarşı fark: —</small>
-        </div>
-        <div class="rec-divider"></div>
-        <div class="rec-metric">
-          <span class="rec-metric-label">Önerilen EUR (€)</span>
-          <strong class="mono rec-metric-val" id="recEurVal">—</strong>
-          <small class="mono" id="recEurDiff">K.Çarşı fark: —</small>
-        </div>
-      </div>
-
-      <div class="rec-actions">
-        <button type="button" class="btn btn-primary btn-sm desktop-only" id="btnRecPopout">📌 Ayrı Pencere Aç</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnRecCopy">📋 Önerilen Kuru Kopyala</button>
-      </div>
     </section>
 
     <!-- Malitur (Our Rate) Manual Entry & Competitive Analysis Panel -->
@@ -281,6 +262,7 @@
     <section class="panel tabs-panel mobile-section" data-mview="tabs">
       <div class="tab-bar" role="tablist">
         <button class="tab-btn active" data-tab="calculator" role="tab" type="button">🧮 Tur Fiyatı Hesaplayıcı</button>
+        <button class="tab-btn" data-tab="ortalama" role="tab" type="button">✨ Ortalama Kur</button>
         <button class="tab-btn" data-tab="history" role="tab" type="button">🕒 Geçmiş Kayıtlar</button>
         <button class="tab-btn" data-tab="settings" role="tab" type="button">⚙ Ayarlar</button>
       </div>
@@ -304,6 +286,46 @@
           </div>
         </div>
         <div class="calc-grid" id="calcResultsGrid"></div>
+      </div>
+
+      <!-- Tab 2: Recommended / Average Rate (Moved into lower options) -->
+      <div class="tab-content" id="tab-ortalama">
+        <div class="rec-banner rec-banner-in-tab" aria-label="Önerilen Kur">
+          <div class="rec-info">
+            <div class="rec-title-row">
+              <span class="badge badge-ok">ORTALAMA</span>
+              <h2>✨ Önerilen Kur</h2>
+              <span class="muted" id="recSourceCount">—</span>
+            </div>
+            <p class="rec-desc">Aktif piyasa, banka ve rakip acente fiyatlarının aritmetik ortalaması alınarak otomatik hesaplanır.</p>
+            <div class="rec-toggles">
+              <label class="rec-check">
+                <input type="checkbox" id="chkIncludeMarketAvg" checked />
+                <span>Kapalı Çarşı, TCMB &amp; Bankalar ortalamaya dahil</span>
+              </label>
+              <span class="muted mono" id="recAgencyOnlyHint">Sadece acenteler: —</span>
+            </div>
+          </div>
+
+          <div class="rec-values">
+            <div class="rec-metric">
+              <span class="rec-metric-label">Önerilen USD ($)</span>
+              <strong class="mono rec-metric-val" id="recUsdVal">—</strong>
+              <small class="mono" id="recUsdDiff">K.Çarşı fark: —</small>
+            </div>
+            <div class="rec-divider"></div>
+            <div class="rec-metric">
+              <span class="rec-metric-label">Önerilen EUR (€)</span>
+              <strong class="mono rec-metric-val" id="recEurVal">—</strong>
+              <small class="mono" id="recEurDiff">K.Çarşı fark: —</small>
+            </div>
+          </div>
+
+          <div class="rec-actions">
+            <button type="button" class="btn btn-primary btn-sm desktop-only" id="btnRecPopout">📌 Ayrı Pencere Aç</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnRecCopy">📋 Önerilen Kuru Kopyala</button>
+          </div>
+        </div>
       </div>
 
       <!-- Tab 2: History -->
@@ -483,6 +505,10 @@
     <button type="button" class="mnav-btn active" data-mtab="kurlar">
       <span class="mnav-ico">📊</span>
       <span class="mnav-lbl">Kurlar</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mtab="ortalama">
+      <span class="mnav-ico">✨</span>
+      <span class="mnav-lbl">Ortalama</span>
     </button>
     <button type="button" class="mnav-btn" data-mtab="malitur">
       <span class="mnav-ico">🏢</span>
