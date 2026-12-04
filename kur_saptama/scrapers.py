@@ -407,6 +407,104 @@ def fetch_garanti() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# 1d. Yapı Kredi FX (yapikredi.com.tr + canlidoviz.com parallel race)
+# ---------------------------------------------------------------------------
+def _fetch_yapikredi_official(res: dict[str, Any]) -> bool:
+    url = "https://www.yapikredi.com.tr/yatirimci-kosesi/doviz-kurlari/"
+    s = _new_session()
+    r = s.get(url, headers=CFFI_HEADERS, timeout=16)
+    if r.status_code != 200:
+        return False
+    soup = BeautifulSoup(r.text, "html.parser")
+    for tr in soup.select("table tr"):
+        cells = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+        if len(cells) < 4:
+            continue
+        code = cells[0].strip().upper()
+        if code == "USD":
+            buy = parse_tr_number(cells[2])
+            sell = parse_tr_number(cells[3])
+            if _is_plausible_rate(sell):
+                res["usd_buy"] = buy
+                res["usd"] = sell
+        elif code == "EUR":
+            buy = parse_tr_number(cells[2])
+            sell = parse_tr_number(cells[3])
+            if _is_plausible_rate(sell):
+                res["eur_buy"] = buy
+                res["eur"] = sell
+    if res["usd"] and res["eur"]:
+        res["source_url"] = url
+        res["note"] = "Yapı Kredi FX canlı alış/satış (resmi)"
+        return True
+    return False
+
+
+def _fetch_yapikredi_canlidoviz(res: dict[str, Any]) -> bool:
+    url = "https://canlidoviz.com/doviz-kurlari/yapi-kredi"
+    s = _new_session()
+    r = s.get(url, headers=CFFI_HEADERS, timeout=16)
+    if r.status_code != 200:
+        return False
+    soup = BeautifulSoup(r.text, "html.parser")
+    updated = ""
+    for tr in soup.select("table tr"):
+        cells = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+        if len(cells) < 3:
+            continue
+        first_col = cells[0].upper()
+        if first_col.startswith("USD") and "EURO" not in first_col:
+            buy = parse_tr_number(cells[1])
+            sell = parse_tr_number(cells[2])
+            if _is_plausible_rate(sell):
+                res["usd_buy"] = buy
+                res["usd"] = sell
+                for c in reversed(cells):
+                    if re.search(r"\d{2}:\d{2}", c):
+                        updated = c.strip()[:8]
+                        break
+        elif first_col.startswith("EUR") and "DOLAR" not in first_col:
+            buy = parse_tr_number(cells[1])
+            sell = parse_tr_number(cells[2])
+            if _is_plausible_rate(sell):
+                res["eur_buy"] = buy
+                res["eur"] = sell
+    if res["usd"] and res["eur"]:
+        res["source_url"] = "https://www.yapikredi.com.tr/yatirimci-kosesi/doviz-kurlari/"
+        res["note"] = f"Yapı Kredi FX canlı alış/satış ({updated})" if updated else "Yapı Kredi FX canlı alış/satış"
+        return True
+    return False
+
+
+def fetch_yapikredi() -> dict[str, Any]:
+    started = time.perf_counter()
+    res = _result_template(
+        "yapikredi",
+        "Yapı Kredi FX",
+        "bank",
+        "https://www.yapikredi.com.tr/yatirimci-kosesi/doviz-kurlari/",
+    )
+    last_err = ""
+    pool = ThreadPoolExecutor(max_workers=2)
+    try:
+        candidates = []
+        for fn in (_fetch_yapikredi_official, _fetch_yapikredi_canlidoviz):
+            cand = dict(res)
+            candidates.append((pool.submit(fn, cand), cand))
+        for fut in as_completed([f for f, _ in candidates]):
+            cand = next(c for f, c in candidates if f is fut)
+            try:
+                if fut.result() and cand.get("usd") and cand.get("eur"):
+                    return _finalize_status(cand, started)
+            except Exception as exc:
+                last_err = str(exc)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    res["note"] = f"Yapı Kredi FX verisi alınamadı: {last_err}" if last_err else "Yapı Kredi FX verisi alınamadı"
+    return _finalize_status(res, started)
+
+
+# ---------------------------------------------------------------------------
 # 2. Tatilsepeti (direct JS variables on yurtdisi-turlar)
 # ---------------------------------------------------------------------------
 def fetch_tatilsepeti() -> dict[str, Any]:
@@ -862,6 +960,7 @@ PROVIDERS: list[tuple[str, Callable[..., dict[str, Any]]]] = [
     ("kapalicarsi", fetch_kapalicarsi),
     ("tcmb", fetch_tcmb),
     ("garanti", fetch_garanti),
+    ("yapikredi", fetch_yapikredi),
     ("ssc", fetch_ssc),
     ("jolly", fetch_jolly),
     ("touristica", fetch_touristica),
