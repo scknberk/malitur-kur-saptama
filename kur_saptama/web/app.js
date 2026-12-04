@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const MARKET_KEYS = new Set(["kapalicarsi", "tcmb", "garanti"]);
+  const MARKET_KEYS = new Set(["kapalicarsi", "tcmb", "garanti", "yapikredi"]);
 
   const state = {
     snapshot: null,
@@ -93,6 +93,10 @@
     kpiGarantiUsdSub: document.getElementById("kpiGarantiUsdSub"),
     kpiGarantiEur: document.getElementById("kpiGarantiEur"),
     kpiGarantiEurSub: document.getElementById("kpiGarantiEurSub"),
+    kpiYkUsd: document.getElementById("kpiYkUsd"),
+    kpiYkUsdSub: document.getElementById("kpiYkUsdSub"),
+    kpiYkEur: document.getElementById("kpiYkEur"),
+    kpiYkEurSub: document.getElementById("kpiYkEurSub"),
     kpiUsdSpread: document.getElementById("kpiUsdSpread"),
     kpiUsdMin: document.getElementById("kpiUsdMin"),
     kpiUsdMinName: document.getElementById("kpiUsdMinName"),
@@ -330,11 +334,12 @@
     const market = rates.find((r) => r.key === "kapalicarsi");
     const tcmb = rates.find((r) => r.key === "tcmb");
     const garanti = rates.find((r) => r.key === "garanti");
+    const yapikredi = rates.find((r) => r.key === "yapikredi");
     const agencies = rates.filter((r) => !MARKET_KEYS.has(r.key) && r.key !== "malitur");
     const refUsd = market ? market.usd : null;
     const refEur = market ? market.eur : null;
 
-    // KPI Cards: Kapalı Çarşı, TCMB & Garanti BBVA
+    // KPI Cards: Kapalı Çarşı, TCMB, Garanti BBVA & Yapı Kredi FX
     els.kpiKcUsd.textContent = market && market.usd ? fmtRate(market.usd) : "—";
     els.kpiKcUsdSub.textContent = market && market.usd_buy ? `Alış: ${fmtRate(market.usd_buy)}` : "Satış kuru";
     els.kpiKcEur.textContent = market && market.eur ? fmtRate(market.eur) : "—";
@@ -350,6 +355,13 @@
       els.kpiGarantiUsdSub.textContent = garanti && garanti.usd_buy ? `Alış: ${fmtRate(garanti.usd_buy)}` : "Banka satış";
       els.kpiGarantiEur.textContent = garanti && garanti.eur ? fmtRate(garanti.eur) : "—";
       els.kpiGarantiEurSub.textContent = garanti && garanti.eur_buy ? `Alış: ${fmtRate(garanti.eur_buy)}` : "Banka satış";
+    }
+
+    if (els.kpiYkUsd) {
+      els.kpiYkUsd.textContent = yapikredi && yapikredi.usd ? fmtRate(yapikredi.usd) : "—";
+      els.kpiYkUsdSub.textContent = yapikredi && yapikredi.usd_buy ? `Alış: ${fmtRate(yapikredi.usd_buy)}` : "FX satış";
+      els.kpiYkEur.textContent = yapikredi && yapikredi.eur ? fmtRate(yapikredi.eur) : "—";
+      els.kpiYkEurSub.textContent = yapikredi && yapikredi.eur_buy ? `Alış: ${fmtRate(yapikredi.eur_buy)}` : "FX satış";
     }
 
     // Agency Min/Max KPI Cards
@@ -411,7 +423,7 @@
       });
     }
 
-    const pinned = [market, tcmb, garanti].filter(Boolean);
+    const pinned = [market, tcmb, garanti, yapikredi].filter(Boolean);
     const orderedRows = [...pinned, ...sortableList];
     const isNarrow = window.innerWidth <= 768;
 
@@ -421,21 +433,24 @@
         const isKc = item.key === "kapalicarsi";
         const isTcmb = item.key === "tcmb";
         const isGaranti = item.key === "garanti";
+        const isYk = item.key === "yapikredi";
         const isMalitur = item.key === "malitur";
-        const isMarketLike = isKc || isTcmb || isGaranti;
+        const isMarketLike = isKc || isTcmb || isGaranti || isYk;
 
         const initials = isTcmb
           ? "MB"
           : isGaranti
             ? "GB"
-            : isMalitur
-              ? "ML"
-              : item.name
-                  .split(" ")
-                  .map((w) => w[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase();
+            : isYk
+              ? "YK"
+              : isMalitur
+                ? "ML"
+                : item.name
+                    .split(" ")
+                    .map((w) => w[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase();
 
         const prev = !isHistory ? state.previous[item.key] : null;
         const usdDelta = prev && prev.usd != null && item.usd != null ? item.usd - prev.usd : 0;
@@ -476,16 +491,18 @@
             ? `<span class="rate-sub mono ${eurDelta > 0 ? "delta-up" : "delta-down"}">${eurDelta > 0 ? "▲" : "▼"} ${Math.abs(eurDelta).toFixed(4).replace(".", ",")}</span>`
             : "";
 
-        const rowClass = isKc ? "row-market" : isTcmb ? "row-tcmb" : isGaranti ? "row-garanti" : isMalitur ? "row-malitur" : "";
+        const rowClass = isKc ? "row-market" : isTcmb ? "row-tcmb" : isGaranti ? "row-garanti" : isYk ? "row-yapikredi" : isMalitur ? "row-malitur" : "";
         const badgeHtml = isKc
           ? '<span class="badge badge-gold">PİYASA</span>'
           : isTcmb
             ? '<span class="badge badge-tcmb">RESMİ</span>'
             : isGaranti
               ? '<span class="badge badge-garanti">BANKA</span>'
-              : isMalitur
-                ? '<span class="badge badge-malitur">BİZİM KUR</span>'
-                : "";
+              : isYk
+                ? '<span class="badge badge-yapikredi">FX</span>'
+                : isMalitur
+                  ? '<span class="badge badge-malitur">BİZİM KUR</span>'
+                  : "";
 
         const actionsHtml = isMalitur
           ? `<button class="icon-btn" data-action="focus-malitur" title="Malitur kurunu düzenle">✎</button>`
@@ -563,27 +580,32 @@
         const isKc = item.key === "kapalicarsi";
         const isTcmb = item.key === "tcmb";
         const isGaranti = item.key === "garanti";
+        const isYk = item.key === "yapikredi";
         const isMalitur = item.key === "malitur";
-        const isMarketLike = isKc || isTcmb || isGaranti;
+        const isMarketLike = isKc || isTcmb || isGaranti || isYk;
 
         const initials = isTcmb
           ? "MB"
           : isGaranti
             ? "GB"
-            : isMalitur
-              ? "ML"
-              : item.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+            : isYk
+              ? "YK"
+              : isMalitur
+                ? "ML"
+                : item.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-        const cardCls = isKc ? "is-kc" : isTcmb ? "is-tcmb" : isGaranti ? "is-garanti" : isMalitur ? "is-malitur" : "";
+        const cardCls = isKc ? "is-kc" : isTcmb ? "is-tcmb" : isGaranti ? "is-garanti" : isYk ? "is-yapikredi" : isMalitur ? "is-malitur" : "";
         const badgeHtml = isKc
           ? '<span class="badge badge-gold">PİYASA</span>'
           : isTcmb
             ? '<span class="badge badge-tcmb">RESMİ</span>'
             : isGaranti
               ? '<span class="badge badge-garanti">BANKA</span>'
-              : isMalitur
-                ? '<span class="badge badge-malitur">BİZİM KUR</span>'
-                : "";
+              : isYk
+                ? '<span class="badge badge-yapikredi">FX</span>'
+                : isMalitur
+                  ? '<span class="badge badge-malitur">BİZİM KUR</span>'
+                  : "";
 
         const usdDiff = isKc ? null : fmtDiff(item.usd, ctx.refUsd);
         const eurDiff = isKc ? null : fmtDiff(item.eur, ctx.refEur);
@@ -660,6 +682,8 @@
     }
     if (mtab === "hesapla") {
       activateLowerTab("calculator");
+    } else if (mtab === "ortalama") {
+      activateLowerTab("ortalama");
     } else if (mtab === "ayarlar") {
       activateLowerTab("settings");
     }
@@ -913,6 +937,8 @@
         if (b.key === "tcmb") return 1;
         if (a.key === "garanti") return -1;
         if (b.key === "garanti") return 1;
+        if (a.key === "yapikredi") return -1;
+        if (b.key === "yapikredi") return 1;
         return a[curr] - b[curr];
       });
 
@@ -921,6 +947,7 @@
         const isKc = item.key === "kapalicarsi";
         const isTcmb = item.key === "tcmb";
         const isGaranti = item.key === "garanti";
+        const isYk = item.key === "yapikredi";
         const isMalitur = item.key === "malitur";
         const totalTl = amount * item[curr];
         let diffHtml = '<span class="muted">Referans maliyet</span>';
@@ -930,7 +957,7 @@
           const cls = Math.abs(diffTl) < 0.01 ? "diff-zero" : diffTl > 0 ? "diff-pos" : "diff-neg";
           diffHtml = `<span class="${cls} mono">${sign}${fmtMoney(diffTl)} TL fark</span>`;
         }
-        const extraCls = isKc ? "is-market" : isTcmb ? "is-tcmb" : isGaranti ? "is-garanti" : isMalitur ? "is-malitur" : "";
+        const extraCls = isKc ? "is-market" : isTcmb ? "is-tcmb" : isGaranti ? "is-garanti" : isYk ? "is-yapikredi" : isMalitur ? "is-malitur" : "";
         return `
           <div class="calc-card ${extraCls}">
             <div class="calc-card-top">
