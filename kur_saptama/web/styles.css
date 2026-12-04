@@ -268,13 +268,13 @@ body {
 /* KPI Strip */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 980px) {
   .kpi-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -302,6 +302,11 @@ body {
 .kpi-garanti {
   background: linear-gradient(180deg, rgba(0, 168, 89, 0.13), var(--surface) 75%);
   border-color: rgba(0, 168, 89, 0.4);
+}
+
+.kpi-yapikredi {
+  background: linear-gradient(180deg, rgba(0, 102, 204, 0.14), var(--surface) 75%);
+  border-color: rgba(56, 189, 248, 0.4);
 }
 
 .kpi-pair {
@@ -699,6 +704,20 @@ body {
   border-color: transparent;
 }
 
+.rate-table tbody tr.row-yapikredi {
+  background: rgba(0, 102, 204, 0.08);
+}
+
+.rate-table tbody tr.row-yapikredi td:first-child {
+  box-shadow: inset 3px 0 0 #0284c7;
+}
+
+.row-yapikredi .firm-avatar {
+  background: #0284c7;
+  color: #fff;
+  border-color: transparent;
+}
+
 .rate-table tbody tr.row-malitur {
   background: rgba(168, 85, 247, 0.11);
 }
@@ -726,6 +745,11 @@ body {
 .calc-card.is-garanti {
   border-color: rgba(0, 168, 89, 0.42);
   background: rgba(0, 168, 89, 0.09);
+}
+
+.calc-card.is-yapikredi {
+  border-color: rgba(56, 189, 248, 0.42);
+  background: rgba(0, 102, 204, 0.09);
 }
 
 @media (max-width: 900px) {
@@ -769,6 +793,16 @@ body {
 
 [data-theme="light"] .badge-garanti {
   color: #047857;
+}
+
+.badge-yapikredi {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+}
+
+[data-theme="light"] .badge-yapikredi {
+  color: #0369a1;
 }
 
 .badge-malitur {
@@ -1604,15 +1638,18 @@ body.is-mobile-web .desktop-only {
   }
 
   body[data-mobile-tab="hesapla"] .mobile-section:not([data-mview="tabs"]),
+  body[data-mobile-tab="ortalama"] .mobile-section:not([data-mview="tabs"]),
   body[data-mobile-tab="ayarlar"] .mobile-section:not([data-mview="tabs"]) {
     display: none !important;
   }
 
-  body[data-mobile-tab="hesapla"] .tabs-panel .tab-bar {
+  body[data-mobile-tab="hesapla"] .tabs-panel .tab-bar,
+  body[data-mobile-tab="ortalama"] .tabs-panel .tab-bar {
     display: none;
   }
 
-  body[data-mobile-tab="ayarlar"] .tabs-panel .tab-bar .tab-btn[data-tab="calculator"] {
+  body[data-mobile-tab="ayarlar"] .tabs-panel .tab-bar .tab-btn[data-tab="calculator"],
+  body[data-mobile-tab="ayarlar"] .tabs-panel .tab-bar .tab-btn[data-tab="ortalama"] {
     display: none;
   }
 
@@ -1809,6 +1846,11 @@ body.is-mobile-web .desktop-only {
     border-color: rgba(0, 168, 89, 0.38);
   }
 
+  .mrate-card.is-yapikredi {
+    background: rgba(0, 102, 204, 0.11);
+    border-color: rgba(56, 189, 248, 0.4);
+  }
+
   .mrate-card.is-malitur {
     background: rgba(168, 85, 247, 0.12);
     border-color: rgba(168, 85, 247, 0.42);
@@ -2001,10 +2043,10 @@ body.is-mobile-web .desktop-only {
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Fixed Fast Solid Bottom Tab Bar (zero blur lag) */
+  /* Fixed Fast Solid Bottom Tab Bar (5 crisp tabs, zero blur lag) */
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     position: fixed;
     left: 0;
     right: 0;
@@ -2012,7 +2054,7 @@ body.is-mobile-web .desktop-only {
     z-index: 60;
     background: var(--surface);
     border-top: 1px solid var(--border);
-    padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 5px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   .mnav-btn {
@@ -2024,9 +2066,10 @@ body.is-mobile-web .desktop-only {
     align-items: center;
     justify-content: center;
     gap: 2px;
-    padding: 5px 4px;
+    padding: 5px 2px;
     border-radius: 9px;
     cursor: pointer;
+    min-width: 0;
   }
 
   .mnav-btn.active {
@@ -2035,12 +2078,13 @@ body.is-mobile-web .desktop-only {
   }
 
   .mnav-ico {
-    font-size: 1.12rem;
+    font-size: 1.08rem;
     line-height: 1.1;
   }
 
   .mnav-lbl {
-    font-size: 0.68rem;
+    font-size: 0.64rem;
     font-weight: 700;
+    white-space: nowrap;
   }
 }
