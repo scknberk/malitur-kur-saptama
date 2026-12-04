@@ -187,7 +187,41 @@ class DesktopApi:
         self.storage = RateStorage()
         self._current_snapshot: dict[str, Any] | None = self.storage.get_latest_snapshot()
         self._recommended_window: Any = None
+        self._last_cloud_pull: float = 0.0
         self.remote = RemoteAccessManager(self, _get_web_dir())
+        self._bootstrap_malitur_from_backup()
+
+    def _bootstrap_malitur_from_backup(self) -> None:
+        """On cloud cold start, restore last backed-up Malitur rate from GitHub synced_state.json if empty."""
+        if os.environ.get("KUR_SAPTAMA_WEB") != "1":
+            return
+        settings = self.storage.get_settings()
+        if settings.get("malitur_usd") is not None or settings.get("malitur_eur") is not None:
+            return
+        sync_url = os.environ.get(
+            "SSC_SYNC_STATE_URL",
+            "https://raw.githubusercontent.com/scknberk/malitur-kur-saptama/main/synced_state.json",
+        )
+        try:
+            import ssl as _ssl
+            import time as _time
+            req = urllib.request.Request(
+                f"{sync_url}?t={int(_time.time())}",
+                headers={"User-Agent": "kur-saptama-cloud", "Cache-Control": "no-cache"},
+            )
+            with urllib.request.urlopen(req, timeout=5, context=_ssl.create_default_context()) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            mal = data.get("malitur") or {}
+            u = float(mal["usd"]) if mal.get("usd") is not None else None
+            e = float(mal["eur"]) if mal.get("eur") is not None else None
+            if u is not None or e is not None:
+                self.storage.save_settings({
+                    "malitur_usd": round(u, 4) if u is not None else None,
+                    "malitur_eur": round(e, 4) if e is not None else None,
+                    "malitur_updated_at": str(mal.get("updated_at") or now_tr_str("%Y-%m-%d %H:%M:%S")),
+                })
+        except Exception:
+            pass
 
     def get_remote_status(self) -> dict[str, Any]:
         self.remote.ensure_server_running()
@@ -244,35 +278,111 @@ class DesktopApi:
         }
 
     def save_malitur_rate(self, usd: float | None, eur: float | None) -> dict[str, Any]:
+        ts = now_tr_str("%Y-%m-%d %H:%M:%S")
         updates: dict[str, Any] = {
             "malitur_usd": round(float(usd), 4) if usd is not None else None,
             "malitur_eur": round(float(eur), 4) if eur is not None else None,
-            "malitur_updated_at": now_tr_str("%Y-%m-%d %H:%M"),
+            "malitur_updated_at": ts,
         }
         settings = self.storage.save_settings(updates)
         latest = self.storage.get_latest_snapshot()
         rates = latest["rates"] if latest else []
         recommended = compute_recommended(rates, bool(settings.get("include_market_in_avg", True)))
-        self._push_sync_to_cloud(malitur={"usd": updates["malitur_usd"], "eur": updates["malitur_eur"]})
+        self._push_sync_to_cloud(
+            malitur={
+                "usd": updates["malitur_usd"],
+                "eur": updates["malitur_eur"],
+                "updated_at": ts,
+                "force": True,
+            }
+        )
         return {
             "ok": True,
             "settings": settings,
             "malitur": compute_malitur_analysis(rates, settings, recommended),
         }
 
+    def _pull_malitur_from_cloud(self) -> None:
+        """From desktop (non-cloud), pull newer Malitur rate saved by team members on cloud."""
+        if os.environ.get("KUR_SAPTAMA_WEB") == "1":
+            return
+        import time as _time
+        now_t = _time.monotonic()
+        if now_t - self._last_cloud_pull < 8.0:
+            return
+        self._last_cloud_pull = now_t
+        settings = self.storage.get_settings()
+        cloud_url = str(settings.get("cloud_sync_url") or "").strip().rstrip("/")
+        if not cloud_url.startswith("https://"):
+            return
+
+        def _fetch() -> None:
+            try:
+                headers = {"Content-Type": "application/json"}
+                pin = str(settings.get("remote_pin") or "").strip()
+                if pin:
+                    headers["X-Access-Pin"] = pin
+                req = urllib.request.Request(
+                    f"{cloud_url}/api/get_live_sync",
+                    data=b'{"args":[null]}',
+                    headers=headers,
+                )
+                with urllib.request.urlopen(req, timeout=6) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+                c_ts = str(data.get("malitur_updated_at") or "")
+                l_ts = str(self.storage.get_settings().get("malitur_updated_at") or "")
+                c_u = data.get("malitur_usd")
+                c_e = data.get("malitur_eur")
+                if (c_u is not None or c_e is not None) and c_ts and c_ts > l_ts:
+                    self.storage.save_settings({
+                        "malitur_usd": round(float(c_u), 4) if c_u is not None else None,
+                        "malitur_eur": round(float(c_e), 4) if c_e is not None else None,
+                        "malitur_updated_at": c_ts,
+                    })
+            except Exception:
+                pass
+
+        threading.Thread(target=_fetch, daemon=True).start()
+
+    def get_live_sync(self, client_snapshot_id: int | None = None) -> dict[str, Any]:
+        """Ultra-lightweight team sync check: returns latest Malitur rate & snapshot version."""
+        self._pull_malitur_from_cloud()
+        settings = self.storage.get_settings()
+        latest = self.storage.get_latest_snapshot()
+        snap_id = latest["snapshot_id"] if latest else None
+        out: dict[str, Any] = {
+            "malitur_usd": settings.get("malitur_usd"),
+            "malitur_eur": settings.get("malitur_eur"),
+            "malitur_updated_at": settings.get("malitur_updated_at"),
+            "snapshot_id": snap_id,
+            "fetched_at": latest["fetched_at"] if latest else None,
+        }
+        if (
+            client_snapshot_id is not None
+            and snap_id is not None
+            and int(client_snapshot_id) != int(snap_id)
+        ):
+            out["snapshot"] = latest
+            out["previous"] = self.storage.get_previous_valid_rates(snap_id)
+        return out
+
     def sync_external_rates(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Receive synced live rates (e.g. SSC from TR desktop) and Malitur rate on the cloud server."""
         if not isinstance(payload, dict):
             return {"ok": False}
 
-        # Sync Malitur rate if provided
+        # Sync Malitur rate only if forced (explicit save) or strictly newer than current
         mal = payload.get("malitur")
         if isinstance(mal, dict) and (mal.get("usd") is not None or mal.get("eur") is not None):
-            self.storage.save_settings({
-                "malitur_usd": round(float(mal["usd"]), 4) if mal.get("usd") is not None else None,
-                "malitur_eur": round(float(mal["eur"]), 4) if mal.get("eur") is not None else None,
-                "malitur_updated_at": now_tr_str("%Y-%m-%d %H:%M"),
-            })
+            cur = self.storage.get_settings()
+            cur_ts = str(cur.get("malitur_updated_at") or "")
+            inc_ts = str(mal.get("updated_at") or now_tr_str("%Y-%m-%d %H:%M:%S"))
+            if bool(mal.get("force")) or not cur_ts or inc_ts >= cur_ts:
+                self.storage.save_settings({
+                    "malitur_usd": round(float(mal["usd"]), 4) if mal.get("usd") is not None else None,
+                    "malitur_eur": round(float(mal["eur"]), 4) if mal.get("eur") is not None else None,
+                    "malitur_updated_at": inc_ts,
+                })
 
         # Sync specific provider rates (like SSC) into latest snapshot
         synced_providers = payload.get("providers") or {}
@@ -342,11 +452,6 @@ class DesktopApi:
                 }
         if malitur:
             payload["malitur"] = malitur
-        elif settings.get("malitur_usd") is not None or settings.get("malitur_eur") is not None:
-            payload["malitur"] = {
-                "usd": settings.get("malitur_usd"),
-                "eur": settings.get("malitur_eur"),
-            }
 
         if not payload:
             return
