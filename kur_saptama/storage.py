@@ -44,6 +44,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "malitur_eur": None,
     "malitur_updated_at": None,
     "remote_pin": "",
+    "cloud_sync_url": "https://malitur-kur-saptama.onrender.com",
 }
 
 
