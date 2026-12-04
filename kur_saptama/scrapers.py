@@ -236,7 +236,7 @@ def fetch_tcmb(rate_type: str = "forex") -> dict[str, Any]:
     url = "https://www.tcmb.gov.tr/kurlar/today.xml"
     res = _result_template(
         "tcmb",
-        "TCMB (Merkez Bankası)",
+        "Merkez Bankası",
         "official",
         "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
     )
