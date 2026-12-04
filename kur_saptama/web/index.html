@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kur Saptama" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>Kur Saptama — Malitur &amp; Piyasa Analizi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">₺</div>
+        <div>
+          <h1 class="brand-title">Kur Saptama</h1>
+          <p class="brand-sub">Malitur · Turizm Firmaları · Kapalı Çarşı · TCMB Canlı Analiz</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sync-meta">
+          <span class="status-dot" id="globalStatusDot"></span>
+          <span id="lastUpdatedText">Veri bekleniyor...</span>
+          <span class="countdown-pill" id="countdownPill" title="Sonraki otomatik yenileme">--:--</span>
+        </div>
+
+        <button class="btn btn-primary" id="btnRefreshAll" type="button" title="Tüm kurları yenile">
+          <span class="btn-icon" id="refreshAllIcon">↻</span>
+          <span class="btn-label">Tümünü Yenile</span>
+        </button>
+
+        <button class="btn btn-secondary desktop-only" id="btnOpenRecommended" type="button" title="Önerilen Kur için ayrı yüzen pencere aç">
+          <span>📌 Önerilen Kur</span>
+        </button>
+
+        <button class="btn btn-secondary desktop-only" id="btnRemoteAccess" type="button" title="iPhone ve dışarıdan erişim linki / QR kod">
+          <span>📱 iPhone</span>
+        </button>
+
+        <button class="btn btn-secondary" id="btnCopyWhatsapp" type="button" title="WhatsApp / mesaj formatında kopyala">
+          <span>📋</span><span class="btn-label"> Kopyala</span>
+        </button>
+
+        <button class="btn btn-secondary desktop-only" id="btnExportCsv" type="button" title="Excel uyumlu CSV olarak dışa aktar">
+          <span>⬇ CSV</span>
+        </button>
+
+        <button class="btn btn-icon-only" id="btnThemeToggle" type="button" title="Koyu / Açık tema">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Strip -->
+    <section class="kpi-grid mobile-section" data-mview="kurlar" aria-label="Özet Göstergeler">
+      <article class="kpi-card kpi-gold">
+        <div class="kpi-header">
+          <span class="kpi-label">Kapalı Çarşı</span>
+          <span class="badge badge-gold">PİYASA</span>
+        </div>
+        <div class="kpi-pair">
+          <div>
+            <span class="pair-lbl">USD ($)</span>
+            <strong class="mono" id="kpiKcUsd">—</strong>
+            <small class="mono" id="kpiKcUsdSub">Alış: —</small>
+          </div>
+          <div>
+            <span class="pair-lbl">EUR (€)</span>
+            <strong class="mono" id="kpiKcEur">—</strong>
+            <small class="mono" id="kpiKcEurSub">Alış: —</small>
+          </div>
+        </div>
+      </article>
+
+      <article class="kpi-card kpi-tcmb">
+        <div class="kpi-header">
+          <span class="kpi-label">TCMB (Merkez B.)</span>
+          <span class="badge badge-tcmb">RESMİ</span>
+        </div>
+        <div class="kpi-pair">
+          <div>
+            <span class="pair-lbl">USD ($)</span>
+            <strong class="mono" id="kpiTcmbUsd">—</strong>
+            <small class="mono" id="kpiTcmbUsdSub">Alış: —</small>
+          </div>
+          <div>
+            <span class="pair-lbl">EUR (€)</span>
+            <strong class="mono" id="kpiTcmbEur">—</strong>
+            <small class="mono" id="kpiTcmbEurSub">Alış: —</small>
+          </div>
+        </div>
+      </article>
+
+      <article class="kpi-card desktop-only">
+        <div class="kpi-header">
+          <span class="kpi-label">Acente USD Aralığı</span>
+          <span class="badge badge-neutral" id="kpiUsdSpread">—</span>
+        </div>
+        <div class="kpi-range">
+          <div>
+            <span class="range-tag low">En Düşük</span>
+            <strong class="mono" id="kpiUsdMin">—</strong>
+            <small id="kpiUsdMinName">—</small>
+          </div>
+          <div>
+            <span class="range-tag high">En Yüksek</span>
+            <strong class="mono" id="kpiUsdMax">—</strong>
+            <small id="kpiUsdMaxName">—</small>
+          </div>
+        </div>
+      </article>
+
+      <article class="kpi-card desktop-only">
+        <div class="kpi-header">
+          <span class="kpi-label">Acente EUR Aralığı</span>
+          <span class="badge badge-neutral" id="kpiEurSpread">—</span>
+        </div>
+        <div class="kpi-range">
+          <div>
+            <span class="range-tag low">En Düşük</span>
+            <strong class="mono" id="kpiEurMin">—</strong>
+            <small id="kpiEurMinName">—</small>
+          </div>
+          <div>
+            <span class="range-tag high">En Yüksek</span>
+            <strong class="mono" id="kpiEurMax">—</strong>
+            <small id="kpiEurMaxName">—</small>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Recommended Rate (Average of All Prices) Panel -->
+    <section class="rec-banner mobile-section" data-mview="kurlar" aria-label="Önerilen Kur">
+      <div class="rec-info">
+        <div class="rec-title-row">
+          <span class="badge badge-ok">ORTALAMA</span>
+          <h2>✨ Önerilen Kur</h2>
+          <span class="muted" id="recSourceCount">—</span>
+        </div>
+        <p class="rec-desc">Aktif piyasa ve rakip fiyatlarının aritmetik ortalaması alınarak otomatik hesaplanır.</p>
+        <div class="rec-toggles">
+          <label class="rec-check">
+            <input type="checkbox" id="chkIncludeMarketAvg" checked />
+            <span>Kapalı Çarşı &amp; TCMB ortalamaya dahil</span>
+          </label>
+          <span class="muted mono" id="recAgencyOnlyHint">Sadece acenteler: —</span>
+        </div>
+      </div>
+
+      <div class="rec-values">
+        <div class="rec-metric">
+          <span class="rec-metric-label">Önerilen USD ($)</span>
+          <strong class="mono rec-metric-val" id="recUsdVal">—</strong>
+          <small class="mono" id="recUsdDiff">K.Çarşı fark: —</small>
+        </div>
+        <div class="rec-divider"></div>
+        <div class="rec-metric">
+          <span class="rec-metric-label">Önerilen EUR (€)</span>
+          <strong class="mono rec-metric-val" id="recEurVal">—</strong>
+          <small class="mono" id="recEurDiff">K.Çarşı fark: —</small>
+        </div>
+      </div>
+
+      <div class="rec-actions">
+        <button type="button" class="btn btn-primary btn-sm desktop-only" id="btnRecPopout">📌 Ayrı Pencere Aç</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnRecCopy">📋 Önerilen Kuru Kopyala</button>
+      </div>
+    </section>
+
+    <!-- Malitur (Our Rate) Manual Entry & Competitive Analysis Panel -->
+    <section class="panel malitur-panel mobile-section" data-mview="malitur" aria-label="Malitur Kur Analizi">
+      <div class="malitur-top">
+        <div class="malitur-title-block">
+          <div class="rec-title-row">
+            <span class="badge badge-malitur">BİZİM KUR</span>
+            <h2>🏢 Malitur — Kur Girişi &amp; Rekabet Analizi</h2>
+          </div>
+          <p class="panel-hint" id="maliturUpdatedHint">Kendi USD / EUR kurunuzu girin; Kapalı Çarşı, TCMB ve tüm rakiplerle anında kıyaslayın.</p>
+        </div>
+
+        <form class="malitur-form" id="maliturForm">
+          <div class="malitur-input-box">
+            <label for="maliturUsdInput">Malitur USD ($)</label>
+            <input type="text" id="maliturUsdInput" class="mono" placeholder="Örn. 51,1500" autocomplete="off" />
+          </div>
+          <div class="malitur-input-box">
+            <label for="maliturEurInput">Malitur EUR (€)</label>
+            <input type="text" id="maliturEurInput" class="mono" placeholder="Örn. 55,4500" autocomplete="off" />
+          </div>
+          <div class="malitur-form-btns">
+            <button type="submit" class="btn btn-primary btn-sm">💾 Kaydet &amp; Analiz Et</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnApplyRecommendedToMalitur" title="Önerilen ortalamayı Malitur kuru olarak doldur">✨ Önerileni Uygula</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="malitur-analysis-grid" id="maliturAnalysisGrid">
+        <div class="malitur-empty">
+          Analizi görmek için yukarıdan <strong>Malitur USD</strong> ve <strong>EUR</strong> kurunuzu girip <em>Kaydet &amp; Analiz Et</em> butonuna tıklayın (veya <em>Önerileni Uygula</em> ile hızlıca deneyin).
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Comparison Table (Desktop) & Card List (Mobile) -->
+    <section class="panel mobile-section" data-mview="kurlar">
+      <div class="panel-header">
+        <div>
+          <h2>Canlı Kur Karşılaştırma</h2>
+          <p class="panel-hint" id="tableModeHint">Tüm firmalar Kapalı Çarşı satış kuru ile kıyaslanır. Sıralamak için sütun başlıklarına tıklayın.</p>
+        </div>
+        <div class="panel-tools">
+          <button class="btn btn-sm btn-ghost hidden" id="btnBackToLive" type="button">← Canlı Görünüme Dön</button>
+          <span class="live-counter" id="liveCounter">0 / 7 aktif</span>
+        </div>
+      </div>
+
+      <!-- Mobile Quick Sort Bar -->
+      <div class="mobile-sort-bar" id="mobileSortBar">
+        <button type="button" class="msort-pill active" data-sort="default">Varsayılan</button>
+        <button type="button" class="msort-pill" data-sort="usd">USD Artan ↑</button>
+        <button type="button" class="msort-pill" data-sort="eur">EUR Artan ↑</button>
+      </div>
+
+      <!-- Mobile Native Card List -->
+      <div class="mobile-rate-cards" id="mobileRateCards"></div>
+
+      <div class="table-wrap">
+        <table class="rate-table">
+          <thead>
+            <tr>
+              <th class="sortable" data-sort="default">Firma</th>
+              <th class="num sortable" data-sort="usd">USD ($)</th>
+              <th class="num sortable" data-sort="usd_diff">USD Fark (K.Çarşı)</th>
+              <th class="num sortable" data-sort="eur">EUR (€)</th>
+              <th class="num sortable" data-sort="eur_diff">EUR Fark (K.Çarşı)</th>
+              <th>Durum</th>
+              <th class="actions-col">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="ratesTableBody">
+            <tr>
+              <td colspan="7" class="empty-cell">Kurlar yükleniyor...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Lower Interactive Tabs -->
+    <section class="panel tabs-panel mobile-section" data-mview="tabs">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="calculator" role="tab" type="button">🧮 Tur Fiyatı Hesaplayıcı</button>
+        <button class="tab-btn" data-tab="history" role="tab" type="button">🕒 Geçmiş Kayıtlar</button>
+        <button class="tab-btn" data-tab="settings" role="tab" type="button">⚙ Ayarlar</button>
+      </div>
+
+      <!-- Tab 1: Calculator -->
+      <div class="tab-content active" id="tab-calculator">
+        <div class="calc-controls">
+          <div class="input-group">
+            <label for="calcAmount">Tutar</label>
+            <input type="number" id="calcAmount" value="1000" min="0" step="50" class="mono" />
+          </div>
+          <div class="currency-toggle" role="group" aria-label="Para Birimi">
+            <button type="button" class="toggle-opt active" data-curr="eur">EUR (€)</button>
+            <button type="button" class="toggle-opt" data-curr="usd">USD ($)</button>
+          </div>
+          <div class="quick-amounts">
+            <button type="button" class="chip" data-amt="500">500</button>
+            <button type="button" class="chip" data-amt="1000">1.000</button>
+            <button type="button" class="chip" data-amt="2500">2.500</button>
+            <button type="button" class="chip" data-amt="5000">5.000</button>
+          </div>
+        </div>
+        <div class="calc-grid" id="calcResultsGrid"></div>
+      </div>
+
+      <!-- Tab 2: History -->
+      <div class="tab-content" id="tab-history">
+        <div class="history-list" id="historyList">
+          <p class="muted">Henüz geçmiş kayıt yok.</p>
+        </div>
+      </div>
+
+      <!-- Tab 3: Settings -->
+      <div class="tab-content" id="tab-settings">
+        <div class="settings-grid">
+          <div class="setting-item">
+            <div>
+              <strong>Otomatik Yenileme Aralığı</strong>
+              <p class="muted">Uygulama açıkken kurları otomatik günceller.</p>
+            </div>
+            <select id="settingAutoRefresh">
+              <option value="0">Kapalı (Sadece manuel)</option>
+              <option value="5">Her 5 dakika</option>
+              <option value="15">Her 15 dakika</option>
+              <option value="30">Her 30 dakika</option>
+              <option value="60">Her 60 dakika</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <strong>Kapalı Çarşı Veri Kaynağı</strong>
+              <p class="muted">Fiziki Kapalı Çarşı kuru için birincil kaynak seçimi.</p>
+            </div>
+            <select id="settingKcSource">
+              <option value="altinkaynak">Altınkaynak (Kapalı Çarşı Fiziki)</option>
+              <option value="doviz">Doviz.com (Kapalı Çarşı)</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <strong>TCMB Kur Türü</strong>
+              <p class="muted">Merkez Bankası bülteninden kullanılacak satış kuru.</p>
+            </div>
+            <select id="settingTcmbType">
+              <option value="forex">Döviz Satış (ForexSelling)</option>
+              <option value="banknote">Efektif Satış (BanknoteSelling)</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <strong>Ondalık Hassasiyet</strong>
+              <p class="muted">Tabloda gösterilecek kur basamak sayısı.</p>
+            </div>
+            <select id="settingDecimals">
+              <option value="4">4 Basamak (51,3946)</option>
+              <option value="2">2 Basamak (51,39)</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <strong>Yerel Veri Klasörü</strong>
+              <p class="muted mono" id="settingDataDir">—</p>
+            </div>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btnClearHistory">Geçmişi Temizle</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Manual Rate Modal -->
+  <div class="modal-backdrop hidden" id="manualModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle">
+      <div class="modal-header">
+        <h3 id="manualModalTitle">Manuel Kur Güncelle</h3>
+        <button class="modal-close" id="btnCloseModal" type="button">✕</button>
+      </div>
+      <p class="muted modal-desc">Geçici erişim sorunu olan veya özel ofis kuru uygulanan firmalar için kuru elle girebilirsiniz.</p>
+      <form id="manualRateForm">
+        <input type="hidden" id="manualKey" />
+        <div class="form-row">
+          <label for="manualUsd">USD ($) Kuru</label>
+          <input type="text" id="manualUsd" class="mono" placeholder="Örn. 51,1500" autocomplete="off" />
+        </div>
+        <div class="form-row">
+          <label for="manualEur">EUR (€) Kuru</label>
+          <input type="text" id="manualEur" class="mono" placeholder="Örn. 55,4500" autocomplete="off" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelModal">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Remote / iPhone Access Modal -->
+  <div class="modal-backdrop hidden" id="remoteModal">
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="remoteModalTitle">
+      <div class="modal-header">
+        <h3 id="remoteModalTitle">📱 iPhone &amp; Dışarıdan Erişim</h3>
+        <button class="modal-close" id="btnCloseRemoteModal" type="button">✕</button>
+      </div>
+      <p class="muted modal-desc">Uygulama açıkken iPhone'unuzdan hem aynı Wi-Fi'den hem de 4G/5G ile dışarıdan canlı erişebilirsiniz.</p>
+
+      <div class="remote-section">
+        <div class="remote-sec-head">
+          <strong>🌐 Dışarıdan Erişim (4G / 5G — HTTPS Tünel)</strong>
+          <span class="badge badge-neutral" id="remoteTunnelBadge">Kapalı</span>
+        </div>
+        <p class="muted" id="remoteTunnelSub">Tek tıkla güvenli HTTPS adres oluşturun ve iPhone kamerasıyla QR kodu okutun.</p>
+        <div class="remote-url-row hidden" id="remoteTunnelUrlRow">
+          <input type="text" id="remoteTunnelUrl" class="mono" readonly />
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyTunnelUrl">Kopyala</button>
+        </div>
+        <div class="remote-qr-wrap hidden" id="remoteQrWrap">
+          <img id="remoteQrImg" alt="iPhone QR Kod" />
+          <small class="muted">iPhone Safari'de açın → <strong>Paylaş → Ana Ekrana Ekle</strong> diyerek uygulama gibi kurun.</small>
+        </div>
+        <div class="remote-btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btnStartTunnel">🚀 Dışarıdan Erişimi Başlat</button>
+          <button type="button" class="btn btn-danger-outline btn-sm hidden" id="btnStopTunnel">Durdur</button>
+        </div>
+      </div>
+
+      <div class="remote-section">
+        <div class="remote-sec-head">
+          <strong>📶 Aynı Wi-Fi (En Hızlı — Yerel Ağ)</strong>
+          <span class="badge badge-ok" id="remoteLanBadge">Hazır</span>
+        </div>
+        <div class="remote-url-row">
+          <input type="text" id="remoteLanUrl" class="mono" readonly value="—" />
+          <button type="button" class="btn btn-secondary btn-sm" id="btnToggleLanQr">QR</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyLanUrl">Kopyala</button>
+        </div>
+        <div class="remote-qr-wrap hidden" id="remoteLanQrWrap">
+          <img id="remoteLanQrImg" alt="Wi-Fi QR Kod" />
+          <small class="muted">Aynı Wi-Fi'deyken anında (0,1 sn) açılır.</small>
+        </div>
+      </div>
+
+      <div class="remote-section">
+        <div class="remote-sec-head">
+          <strong>🔒 Uzaktan Erişim Şifresi (Opsiyonel PIN)</strong>
+          <span class="badge badge-neutral" id="remotePinBadge">Şifresiz</span>
+        </div>
+        <div class="remote-url-row">
+          <input type="password" id="remotePinInput" placeholder="Örn. 2026 (boş = şifresiz)" autocomplete="off" />
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSaveRemotePin">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remote PIN Lock Overlay (for iPhone / External Browser) -->
+  <div class="modal-backdrop hidden" id="pinLockModal">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🔒 Kur Saptama — Giriş</h3>
+      </div>
+      <p class="muted modal-desc">Devam etmek için belirlenen uzaktan erişim PIN şifresini girin.</p>
+      <form id="pinUnlockForm">
+        <div class="form-row">
+          <label for="pinUnlockInput">PIN Şifresi</label>
+          <input type="password" id="pinUnlockInput" class="mono" placeholder="Şifreyi girin" autocomplete="current-password" />
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary" style="width:100%;">Giriş Yap</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fixed iOS-style Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobil Menü">
+    <button type="button" class="mnav-btn active" data-mtab="kurlar">
+      <span class="mnav-ico">📊</span>
+      <span class="mnav-lbl">Kurlar</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mtab="malitur">
+      <span class="mnav-ico">🏢</span>
+      <span class="mnav-lbl">Malitur</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mtab="hesapla">
+      <span class="mnav-ico">🧮</span>
+      <span class="mnav-lbl">Hesapla</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mtab="ayarlar">
+      <span class="mnav-ico">⚙</span>
+      <span class="mnav-lbl">Ayarlar</span>
+    </button>
+  </nav>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
