@@ -189,7 +189,7 @@ class DesktopApi:
         self._recommended_window: Any = None
         self._last_cloud_pull: float = 0.0
         self.remote = RemoteAccessManager(self, _get_web_dir())
-        self._bootstrap_malitur_from_backup()
+        threading.Thread(target=self._bootstrap_malitur_from_backup, daemon=True).start()
 
     def _bootstrap_malitur_from_backup(self) -> None:
         """On cloud cold start, restore last backed-up Malitur rate from GitHub synced_state.json if empty."""
