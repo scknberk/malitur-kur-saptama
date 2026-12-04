@@ -29,6 +29,16 @@
 
   const isDesktopWebview = () => Boolean(window.pywebview && window.pywebview.api);
 
+  // Detect iOS & PWA standalone mode for Dynamic Island / Notch safe topbar clearance
+  (function detectPlatform() {
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    if (isIOS) document.documentElement.classList.add("is-ios");
+    if (isStandalone) document.documentElement.classList.add("is-standalone");
+  })();
+
   const api = {
     async call(method, ...args) {
       if (isDesktopWebview() && typeof window.pywebview.api[method] === "function") {
@@ -239,6 +249,10 @@
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     els.btnThemeToggle.textContent = theme === "dark" ? "☀️" : "🌙";
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme === "dark" ? "#111827" : "#ffffff");
+    }
   }
 
   function startCountdown() {
